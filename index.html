@@ -393,6 +393,15 @@
       </div>
     </div>
 
+    <div class="field" style="margin-top:8px">
+      <label>Control de edición (viaja guardado dentro del Word)</label>
+      <div class="edicion-pills" id="ctrlEditPills" style="grid-template-columns:repeat(3,1fr);max-width:520px">
+        <button type="button" class="ed-btn active" data-val="SIN EDITAR">SIN EDITAR</button>
+        <button type="button" class="ed-btn" data-val="EDITADO">EDITADO</button>
+        <button type="button" class="ed-btn" data-val="VENTA OK">VENTA OK</button>
+      </div>
+    </div>
+
     <div class="field">
       <label>Observación principal</label>
       <textarea id="inpObs" rows="2" placeholder="Resumen breve de la incidencia principal o escribir 'Sin observaciones'."></textarea>
@@ -588,6 +597,7 @@
       fecha: todayIso(),
       auditor: keepAuditor || '',
       edicion: 'Por definir',
+      controlEdicion: 'SIN EDITAR',
       observacion: '',
       obsAdicionales: '',
       stages: makeEmptyStages(),
@@ -814,6 +824,10 @@
     document.querySelectorAll('#edicionPills .ed-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.val === FORM.edicion);
     });
+    const ceVal = ['SIN EDITAR', 'EDITADO', 'VENTA OK'].includes(FORM.controlEdicion) ? FORM.controlEdicion : 'SIN EDITAR';
+    document.querySelectorAll('#ctrlEditPills .ed-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === ceVal);
+    });
     updateOutName();
   }
 
@@ -966,6 +980,7 @@
             fecha: obj.fecha || todayIso(),
             auditor: obj.auditor || '',
             edicion: ['Por definir', 'Apto', 'No editable', 'No necesita edición'].includes(obj.edicion) ? obj.edicion : 'Por definir',
+            controlEdicion: ['SIN EDITAR', 'EDITADO', 'VENTA OK'].includes(obj.controlEdicion) ? obj.controlEdicion : 'SIN EDITAR',
             observacion: obj.observacion || '',
             obsAdicionales: obj.obsAdicionales || '',
             stages: (Array.isArray(obj.stages) && obj.stages.length === ETAPAS.length)
@@ -1246,6 +1261,18 @@
           wRun(edVal, 18, edVal === 'Apto' ? '15803D' : edVal === 'No editable' ? 'B91C1C' : edVal === 'No necesita edición' ? '0369A1' : 'B45309', true),
           { line: 210 }
         ), c1R, { fill: SOFT_BLUE, pad: [64, 110, 64, 110] }),
+      ]),
+      wTr([
+        wTc(wP(
+          wRun('Control de edición: ', 18, NAVY, true) +
+          wRun(
+            (['SIN EDITAR', 'EDITADO', 'VENTA OK'].includes(formObj.controlEdicion) ? formObj.controlEdicion : 'SIN EDITAR'),
+            18,
+            formObj.controlEdicion === 'EDITADO' ? '15803D' : formObj.controlEdicion === 'VENTA OK' ? '0369A1' : 'B45309',
+            true
+          ),
+          { line: 210 }
+        ), W, { fill: SOFT_GRAY, pad: [54, 110, 54, 110], span: 2 })
       ]),
       wTr([wTc(obsXml, W, { fill: SOFT_SKY, pad: [68, 110, 68, 110], span: 2 })])
     ], [c1L, c1R], wBorders(BORDER, 4, 8, NAVY));
@@ -1734,6 +1761,12 @@
                   const v = m[1].trim();
                   if (['Por definir', 'Apto', 'No editable', 'No necesita edición'].includes(v)) next.edicion = v;
                   inObs = false;
+                } else if ((m = pt.match(/^Control\s+de\s+edici[oó]n\s*:\s*(.+)$/i))) {
+                  const v = m[1].trim().toUpperCase();
+                  if (v.includes('VENTA OK')) next.controlEdicion = 'VENTA OK';
+                  else if (v.includes('SIN EDITAR')) next.controlEdicion = 'SIN EDITAR';
+                  else if (v.includes('EDITADO')) next.controlEdicion = 'EDITADO';
+                  inObs = false;
                 } else if ((m = pt.match(/^Observaci[oó]n\s*:\s*(.*)$/i))) {
                   const v = m[1].trim();
                   inObs = true;
@@ -1775,6 +1808,17 @@
       if (!btn) return;
       FORM.edicion = btn.dataset.val;
       document.querySelectorAll('#edicionPills .ed-btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (FORM.edicion === 'No necesita edición' && (!FORM.controlEdicion || FORM.controlEdicion === 'SIN EDITAR')) {
+        FORM.controlEdicion = 'VENTA OK';
+        document.querySelectorAll('#ctrlEditPills .ed-btn').forEach(b => b.classList.toggle('active', b.dataset.val === 'VENTA OK'));
+      }
+      scheduleSave();
+    });
+    $('ctrlEditPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.ed-btn');
+      if (!btn) return;
+      FORM.controlEdicion = btn.dataset.val;
+      document.querySelectorAll('#ctrlEditPills .ed-btn').forEach(b => b.classList.toggle('active', b === btn));
       scheduleSave();
     });
 
