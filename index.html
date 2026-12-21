@@ -156,6 +156,51 @@
   }
   .guide-note { font-size: 11.5px; color: var(--soft); margin-top: 7px; }
 
+  /* Stage Evaluation Table */
+  .stage-list { display: flex; flex-direction: column; gap: 6px; }
+  .stage-head {
+    display: grid; grid-template-columns: 34px minmax(190px, 1.1fr) 155px minmax(220px, 1.8fr); gap: 8px;
+    font-size: 10.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+    color: var(--soft); padding: 0 6px 2px;
+  }
+  .stage-row {
+    display: grid; grid-template-columns: 34px minmax(190px, 1.1fr) 155px minmax(220px, 1.8fr); gap: 8px;
+    align-items: start; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px;
+  }
+  .stage-row:hover { border-color: var(--border-strong); }
+  @media (max-width: 780px) {
+    .stage-head { display: none; }
+    .stage-row { grid-template-columns: 28px 1fr; }
+    .stage-row .st-sel, .stage-row .st-det { grid-column: 1 / -1; }
+  }
+  .st-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 99px; margin-top: 3px;
+    background: var(--primary-soft); color: var(--navy); font-weight: 800; font-size: 11.5px;
+  }
+  .st-title { font-size: 12.4px; font-weight: 600; color: var(--text); padding-top: 5px; line-height: 1.25; }
+  .st-sel {
+    font-size: 12px; font-weight: 700; padding: 6px 8px; border-radius: 7px;
+    border: 1.5px solid var(--border-strong); background: #fff; color: var(--muted);
+  }
+  .st-sel[data-val="Cumple"] { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .st-sel[data-val="Parcial"] { background: #fef3c7; border-color: #d97706; color: #92400e; }
+  .st-sel[data-val="Con incidencia"] { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+  .st-sel[data-val="No cumple"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+  .st-sel[data-val="No aplica"] { background: #e2e8f0; border-color: #64748b; color: #334155; }
+  .st-det {
+    font-size: 12.2px; padding: 6px 8px; border-radius: 7px; min-height: 33px;
+    resize: none; overflow: hidden; line-height: 1.35;
+  }
+  .score-badge {
+    font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--muted);
+  }
+  .score-badge.high { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .score-badge.mid { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .score-badge.low { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
   /* Audio Blocks */
   .audio-card {
     border: 1px solid var(--border-strong); border-radius: var(--radius);
@@ -362,15 +407,25 @@
     </div>
   </section>
 
-  <!-- SECCIÓN 2: SOLO GUÍA VISUAL -->
+  <!-- SECCIÓN 2: EVALUACIÓN DE ETAPAS DE LA VENTA -->
   <section class="card">
     <h2 class="sec-title">
-      <span><span class="sec-num">2.</span> Guía Visual · Etapas de la Venta (solo recordatorio)</span>
-      <button type="button" class="btn btn-sm" id="btnToggleGuide">Ocultar guía</button>
+      <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span><span class="sec-num">2.</span> Evaluación de Etapas de la Venta <span style="font-weight:500;font-size:11.5px;color:var(--soft);text-transform:none">(opcional para Oct/Nov · desde Dic)</span></span>
+        <span class="score-badge" id="stageScoreBadge">Sin evaluar</span>
+      </span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-xs" id="btnAllCumple" title="Marcar todas las etapas como Cumple">Marcar todas Cumple</button>
+        <button type="button" class="btn btn-xs" id="btnClearStages" title="Dejar todas las etapas sin evaluar (ej. Octubre/Noviembre)">Limpiar etapas</button>
+        <button type="button" class="btn btn-sm" id="btnToggleGuide">Ocultar etapas</button>
+      </span>
     </h2>
     <div id="guideBody">
-      <div class="guide-grid" id="guideGrid"></div>
-      <div class="guide-note">Esta sección es únicamente una guía de referencia para recordar el orden de la llamada; no requiere marcar ni evaluar nada aquí.</div>
+      <div id="stagesContainer"></div>
+      <div class="guide-note">
+        <strong>Escala porcentual:</strong> Cumple <strong>100%</strong> · Parcial <strong>50%</strong> · Con incidencia <strong>25%</strong> · No cumple <strong>0%</strong> · No aplica (no entra en el promedio).<br>
+        Si dejas todas las etapas vacías (por ejemplo ventas de Octubre/Noviembre), el Word se guarda solo con la guía visual y <strong>no se toma en cuenta</strong> en los porcentajes de calidad.
+      </div>
     </div>
   </section>
 
@@ -483,6 +538,31 @@
   const LAST_AUD_KEY = 'gen_ficha_last_auditor_v1';
   const MAX_AUDIOS = 6;
   const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+  const STAGE_STATES = ['Cumple', 'Parcial', 'Con incidencia', 'No cumple', 'No aplica'];
+  const STAGE_WEIGHTS = { 'Cumple': 1, 'Parcial': 0.5, 'Con incidencia': 0.25, 'No cumple': 0 };
+
+  function makeEmptyStages() {
+    return ETAPAS.map(e => ({ num: e.num, estado: '', detalle: '' }));
+  }
+
+  function computeStageScore(stages) {
+    const counts = { cumple: 0, parcial: 0, incidencia: 0, nocumple: 0, na: 0, empty: 0 };
+    let sum = 0, evaluables = 0, hasAnyContent = false;
+    (stages || []).forEach(st => {
+      const est = STAGE_STATES.includes(st.estado) ? st.estado : '';
+      if (est || (st.detalle || '').trim()) hasAnyContent = true;
+      if (!est) { counts.empty++; return; }
+      if (est === 'No aplica') { counts.na++; return; }
+      if (est === 'Cumple') counts.cumple++;
+      else if (est === 'Parcial') counts.parcial++;
+      else if (est === 'Con incidencia') counts.incidencia++;
+      else if (est === 'No cumple') counts.nocumple++;
+      sum += STAGE_WEIGHTS[est];
+      evaluables++;
+    });
+    const score = evaluables > 0 ? Math.round((sum / evaluables) * 1000) / 10 : null;
+    return { hasAnyContent, hasEval: evaluables > 0, evaluables, score, counts };
+  }
 
   function todayIso() {
     const d = new Date();
@@ -510,6 +590,7 @@
       edicion: 'Por definir',
       observacion: '',
       obsAdicionales: '',
+      stages: makeEmptyStages(),
       audios: [makeEmptyAudio()]
     };
   }
@@ -736,10 +817,44 @@
     updateOutName();
   }
 
-  function renderGuide() {
-    const colA = ETAPAS.slice(0, 5).map(e => `<div class="guide-item"><span class="guide-num">${e.num}</span><span>${escHtml(e.title)}</span></div>`).join('');
-    const colB = ETAPAS.slice(5, 10).map(e => `<div class="guide-item"><span class="guide-num">${e.num}</span><span>${escHtml(e.title)}</span></div>`).join('');
-    $('guideGrid').innerHTML = `<div class="guide-col">${colA}</div><div class="guide-col">${colB}</div>`;
+  function updateStageScoreBadge() {
+    const el = $('stageScoreBadge');
+    if (!el) return;
+    const info = computeStageScore(FORM.stages);
+    if (!info.hasEval) {
+      el.className = 'score-badge';
+      el.textContent = info.counts.na > 0 ? `Solo N/A (${info.counts.na})` : 'Sin evaluar (no suma)';
+      return;
+    }
+    const cls = info.score >= 85 ? 'high' : info.score >= 65 ? 'mid' : 'low';
+    el.className = 'score-badge ' + cls;
+    el.textContent = `Puntaje: ${info.score.toFixed(1)}% (${info.evaluables} eval.${info.counts.na ? ` · ${info.counts.na} N/A` : ''})`;
+  }
+
+  function renderStages() {
+    const box = $('stagesContainer');
+    if (!box) return;
+    if (!Array.isArray(FORM.stages) || FORM.stages.length !== ETAPAS.length) {
+      FORM.stages = makeEmptyStages();
+    }
+    const rowsHtml = ETAPAS.map((e, idx) => {
+      const cur = FORM.stages[idx] || { num: e.num, estado: '', detalle: '' };
+      const val = STAGE_STATES.includes(cur.estado) ? cur.estado : '';
+      const opts = `<option value="">— Sin evaluar</option>` +
+        STAGE_STATES.map(s => `<option value="${escHtml(s)}" ${val === s ? 'selected' : ''}>${escHtml(s)}</option>`).join('');
+      return `<div class="stage-row" data-sidx="${idx}">
+        <span class="st-num">${e.num}</span>
+        <span class="st-title">${escHtml(e.title)}</span>
+        <select class="st-sel" data-sidx="${idx}" data-val="${escHtml(val)}">${opts}</select>
+        <textarea rows="1" class="st-det" data-sidx="${idx}" placeholder="Observación textual de esta etapa (opcional)...">${escHtml(cur.detalle || '')}</textarea>
+      </div>`;
+    }).join('');
+    box.innerHTML = `<div class="stage-list">
+      <div class="stage-head"><span>N.º</span><span>Etapa de la venta</span><span>Evaluación</span><span>Detalle / observación</span></div>
+      ${rowsHtml}
+    </div>`;
+    box.querySelectorAll('textarea.st-det').forEach(autoGrow);
+    updateStageScoreBadge();
   }
 
   function updateCycleBadge(ai) {
@@ -818,7 +933,7 @@
 
   function renderAll() {
     renderHeaderFields();
-    renderGuide();
+    renderStages();
     renderAudios();
   }
 
@@ -853,6 +968,13 @@
             edicion: ['Por definir', 'Apto', 'No editable', 'No necesita edición'].includes(obj.edicion) ? obj.edicion : 'Por definir',
             observacion: obj.observacion || '',
             obsAdicionales: obj.obsAdicionales || '',
+            stages: (Array.isArray(obj.stages) && obj.stages.length === ETAPAS.length)
+              ? obj.stages.map((st, idx) => ({
+                  num: ETAPAS[idx].num,
+                  estado: STAGE_STATES.includes(st && st.estado) ? st.estado : '',
+                  detalle: (st && st.detalle) ? String(st.detalle) : ''
+                }))
+              : makeEmptyStages(),
             audios: obj.audios.length ? obj.audios.map(a => ({
               name: a.name || '',
               tramos: (a.tramos && a.tramos.length)
@@ -1128,18 +1250,64 @@
       wTr([wTc(obsXml, W, { fill: SOFT_SKY, pad: [68, 110, 68, 110], span: 2 })])
     ], [c1L, c1R], wBorders(BORDER, 4, 8, NAVY));
 
-    // Section 2: Guía visual compacta (2 columnas, solo recordatorio, sin evaluación)
-    const halfW = Math.floor(W / 2);
-    const guideRows = [];
-    for (let i = 0; i < 5; i++) {
-      const a = ETAPAS[i], b = ETAPAS[i + 5];
-      const bg = i % 2 === 0 ? 'FFFFFF' : SOFT_GRAY;
-      guideRows.push(wTr([
-        wTc(wP(wRun(`${a.num}. `, 16.5, NAVY, true) + wRun(a.title, 16.5, MUTED), { line: 195 }), halfW, { fill: bg, pad: [36, 95, 36, 95] }),
-        wTc(wP(wRun(`${b.num}. `, 16.5, NAVY, true) + wRun(b.title, 16.5, MUTED), { line: 195 }), W - halfW, { fill: bg, pad: [36, 95, 36, 95] }),
-      ]));
+    // Section 2: Si hay alguna etapa evaluada/observada → Tabla de evaluación de 4 columnas; si todo vacío → Guía visual compacta de 2 columnas
+    const stInfo = computeStageScore(formObj.stages);
+    let sec2Title = 'Etapas de la Venta (guía de referencia)';
+    let sec2Xml = '';
+    if (!stInfo.hasAnyContent) {
+      const halfW = Math.floor(W / 2);
+      const guideRows = [];
+      for (let i = 0; i < 5; i++) {
+        const a = ETAPAS[i], b = ETAPAS[i + 5];
+        const bg = i % 2 === 0 ? 'FFFFFF' : SOFT_GRAY;
+        guideRows.push(wTr([
+          wTc(wP(wRun(`${a.num}. `, 16.5, NAVY, true) + wRun(a.title, 16.5, MUTED), { line: 195 }), halfW, { fill: bg, pad: [36, 95, 36, 95] }),
+          wTc(wP(wRun(`${b.num}. `, 16.5, NAVY, true) + wRun(b.title, 16.5, MUTED), { line: 195 }), W - halfW, { fill: bg, pad: [36, 95, 36, 95] }),
+        ]));
+      }
+      sec2Xml = wTable(guideRows, [halfW, W - halfW], wBorders(BORDER_LIGHT, 4, 6, BORDER));
+    } else {
+      sec2Title = 'Evaluación de Etapas de la Venta';
+      const cw = [560, 3240, 1700, 4806];
+      const stColor = (v) => v === 'Cumple' ? '15803D'
+        : v === 'Parcial' ? 'B45309'
+        : v === 'Con incidencia' ? 'C2410C'
+        : v === 'No cumple' ? 'B91C1C'
+        : v === 'No aplica' ? '64748B' : PH;
+      const stRows = [
+        wTr([
+          wTc(wP(wRun('N.º', 16, 'FFFFFF', true), { align: 'center', line: 190 }), cw[0], { fill: NAVY, pad: [50, 50, 50, 50] }),
+          wTc(wP(wRun('Etapa de la Venta', 16, 'FFFFFF', true), { line: 190 }), cw[1], { fill: NAVY, pad: [50, 85, 50, 85] }),
+          wTc(wP(wRun('Estado', 16, 'FFFFFF', true), { align: 'center', line: 190 }), cw[2], { fill: NAVY, pad: [50, 65, 50, 65] }),
+          wTc(wP(wRun('Detalle / Observación', 16, 'FFFFFF', true), { line: 190 }), cw[3], { fill: NAVY, pad: [50, 85, 50, 85] }),
+        ])
+      ];
+      ETAPAS.forEach((et, idx) => {
+        const s = (formObj.stages && formObj.stages[idx]) || { estado: '', detalle: '' };
+        const est = STAGE_STATES.includes(s.estado) ? s.estado : '';
+        const det = (s.detalle || '').trim();
+        const bg = idx % 2 === 0 ? 'FFFFFF' : SOFT_GRAY;
+        stRows.push(wTr([
+          wTc(wP(wRun(et.num, 16, NAVY, true), { align: 'center', line: 195 }), cw[0], { fill: bg, pad: [42, 45, 42, 45] }),
+          wTc(wP(wRun(et.title, 16, TEXT, false), { line: 195 }), cw[1], { fill: bg, pad: [42, 85, 42, 85] }),
+          wTc(wP(wRun(est || '—', 16, stColor(est), !!est), { align: 'center', line: 195 }), cw[2], { fill: bg, pad: [42, 60, 42, 60] }),
+          wTc(wP(det ? wRunMultiline(det, 16, TEXT, false, false) : wRun('—', 16, PH, false, true), { line: 195 }), cw[3], { fill: bg, pad: [42, 85, 42, 85] }),
+        ]));
+      });
+      if (stInfo.hasEval) {
+        const c = stInfo.counts;
+        const pCol = stInfo.score >= 85 ? '15803D' : stInfo.score >= 65 ? 'B45309' : 'B91C1C';
+        stRows.push(wTr([
+          wTc(wP(
+            wRun('Puntaje de Calidad (Etapas): ', 16.5, NAVY, true) +
+            wRun(`${stInfo.score.toFixed(1)}%`, 17, pCol, true) +
+            wRun(`   ·   Evaluables: ${stInfo.evaluables}/10   (Cumple: ${c.cumple} · Parcial: ${c.parcial} · Con incidencia: ${c.incidencia} · No cumple: ${c.nocumple} · No aplica: ${c.na})`, 15, MUTED, false),
+            { line: 195 }
+          ), W, { fill: SOFT_BLUE, pad: [50, 95, 50, 95], span: 4 })
+        ]));
+      }
+      sec2Xml = wTable(stRows, cw, wBorders(BORDER_LIGHT, 4, 6, BORDER));
     }
-    const guideTbl = wTable(guideRows, [halfW, W - halfW], wBorders(BORDER_LIGHT, 4, 6, BORDER));
 
     // Section 3: SOLO audios con contenido (Negro y Rojo únicamente)
     const activeAudios = (formObj.audios || []).map(a => {
@@ -1196,8 +1364,8 @@
       headerTbl +
       wSecHead('1', 'Datos del Cliente y Dictamen') +
       datosTbl +
-      wSecHead('2', 'Etapas de la Venta (guía de referencia)') +
-      guideTbl +
+      wSecHead('2', sec2Title) +
+      sec2Xml +
       wSecHead('3', 'Registro de Incidencias y Cronología de Audios') +
       audiosXml +
       obsExtraXml +
@@ -1526,6 +1694,21 @@
         const trs = node.getElementsByTagNameNS('*', 'tr');
         for (let r = 0; r < trs.length; r++) {
           const tcs = Array.from(trs[r].childNodes).filter(c => (c.localName || c.nodeName) === 'tc');
+          if (tcs.length === 4) {
+            const numTxt = getParaTextWithBreaks(tcs[0]).trim();
+            if (/^(10|[1-9])$/.test(numTxt)) {
+              const sIdx = parseInt(numTxt, 10) - 1;
+              const estRaw = getParaTextWithBreaks(tcs[2]).trim();
+              const detRaw = getParaTextWithBreaks(tcs[3]).trim();
+              const estMatch = STAGE_STATES.find(s => s.toLowerCase() === estRaw.toLowerCase()) || '';
+              next.stages[sIdx] = {
+                num: ETAPAS[sIdx].num,
+                estado: estMatch,
+                detalle: (detRaw && detRaw !== '—' && detRaw !== '-') ? detRaw : ''
+              };
+            }
+            continue;
+          }
           if (tcs.length <= 2) {
             tcs.forEach(tc => {
               const ps = tc.getElementsByTagNameNS('*', 'p');
@@ -1609,7 +1792,43 @@
     $('btnToggleGuide').addEventListener('click', () => {
       const g = $('guideBody');
       g.classList.toggle('hidden');
-      $('btnToggleGuide').textContent = g.classList.contains('hidden') ? 'Mostrar guía' : 'Ocultar guía';
+      $('btnToggleGuide').textContent = g.classList.contains('hidden') ? 'Mostrar etapas' : 'Ocultar etapas';
+    });
+
+    const sc = $('stagesContainer');
+    sc.addEventListener('change', (e) => {
+      if (!e.target.classList.contains('st-sel')) return;
+      const idx = parseInt(e.target.dataset.sidx, 10);
+      if (!FORM.stages[idx]) return;
+      FORM.stages[idx].estado = e.target.value;
+      e.target.dataset.val = e.target.value;
+      updateStageScoreBadge();
+      scheduleSave();
+    });
+    sc.addEventListener('input', (e) => {
+      if (!e.target.classList.contains('st-det')) return;
+      const idx = parseInt(e.target.dataset.sidx, 10);
+      if (!FORM.stages[idx]) return;
+      FORM.stages[idx].detalle = e.target.value;
+      autoGrow(e.target);
+      updateStageScoreBadge();
+      scheduleSave();
+    });
+    $('btnAllCumple').addEventListener('click', () => {
+      FORM.stages = ETAPAS.map((et, idx) => ({
+        num: et.num,
+        estado: 'Cumple',
+        detalle: (FORM.stages[idx] && FORM.stages[idx].detalle) || ''
+      }));
+      renderStages();
+      scheduleSave();
+      toast('Todas las etapas marcadas como Cumple (100%).', 'ok');
+    });
+    $('btnClearStages').addEventListener('click', () => {
+      FORM.stages = makeEmptyStages();
+      renderStages();
+      scheduleSave();
+      toast('Etapas limpiadas (no se contabilizarán en el porcentaje).', 'ok');
     });
 
     // Audios
