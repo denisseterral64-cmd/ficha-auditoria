@@ -386,7 +386,11 @@
   <section class="card">
     <h2 class="sec-title">
       <span><span class="sec-num">1.</span> Datos del Cliente y Dictamen</span>
-      <button type="button" class="btn btn-sm btn-blue" id="btnPasteVenta" title="Pegar el texto 'DETALLE DE VENTA' para autocompletar DNI, Nombre, Fecha de registro y Dirección">📋 Pegar detalle de venta</button>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm btn-blue" id="btnPasteVenta" title="Pegar el texto 'DETALLE DE VENTA' para autocompletar DNI, Nombre, Fecha de registro y Dirección">📋 Pegar detalle de venta</button>
+        <button type="button" class="btn btn-sm" style="background:#dcfce7;border-color:#86efac;color:#166534;font-weight:700" id="btnLoadVentaXlsx" title="Cargar uno o varios Excels de venta (Venta-*.xlsx) para autocompletar DNI, Nombre y Dirección">📊 Cargar Excel de venta (.xlsx)</button>
+        <input type="file" id="inputVentaXlsx" accept=".xlsx" multiple class="hidden">
+      </span>
     </h2>
 
     <div class="mv-toggle-bar">
@@ -471,6 +475,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <button type="button" class="btn btn-sm btn-blue" id="btnMvAddDir">+ Agregar otra dirección</button>
         <button type="button" class="btn btn-sm" id="btnMvPasteMulti">📋 Pegar otro detalle de venta</button>
+        <button type="button" class="btn btn-sm" style="background:#dcfce7;border-color:#86efac;color:#166534;font-weight:700" id="btnMvLoadXlsx">📊 Cargar Excel(s) de venta</button>
       </div>
     </div>
 
@@ -554,7 +559,8 @@
       <div id="audSyncHint" style="font-size:11.5px;color:var(--muted);margin-bottom:8px"></div>
       <textarea class="code-area" id="aTextarea"></textarea>
     </div>
-    <div class="modal-foot">
+    <div class="modal-foot" style="gap:8px;flex-wrap:wrap">
+      <button class="btn" style="background:#dcfce7;border-color:#86efac;color:#166534;font-weight:700" id="aSaveIntoHtml" title="Guarda esta lista permanentemente dentro del archivo HTML original">Guardar dentro del HTML original</button>
       <button class="btn btn-blue" id="aSave">Guardar lista</button>
     </div>
   </div>
@@ -577,7 +583,8 @@
       <div id="scSyncHint" style="font-size:11.5px;color:var(--muted);margin-bottom:8px"></div>
       <textarea class="code-area" id="scTextarea"></textarea>
     </div>
-    <div class="modal-foot">
+    <div class="modal-foot" style="gap:8px;flex-wrap:wrap">
+      <button class="btn" style="background:#dcfce7;border-color:#86efac;color:#166534;font-weight:700" id="scSaveIntoHtml" title="Guarda estas subcategorías permanentemente dentro del archivo HTML original">Guardar dentro del HTML original</button>
       <button class="btn btn-blue" id="scSave">Guardar subcategorías</button>
     </div>
   </div>
@@ -626,6 +633,7 @@
   </div>
 </div>
 
+<script id="EMBEDDED_CONFIG" type="application/json">null</script>
 <script>
 (function() {
   'use strict';
@@ -992,6 +1000,7 @@
           <span>Venta / Dirección #${i + 1}</span>
           <span style="display:flex;gap:6px">
             <button type="button" class="btn btn-sm mv-paste-btn" data-mvidx="${i}">📋 Pegar detalle</button>
+            <button type="button" class="btn btn-sm mv-xlsx-btn" style="background:#dcfce7;border-color:#86efac;color:#166534;font-weight:700" data-mvidx="${i}">📊 Excel</button>
             ${FORM.ventasMulti.length > 1 ? `<button type="button" class="btn btn-sm btn-danger mv-del-btn" data-mvidx="${i}">Quitar</button>` : ''}
           </span>
         </div>
@@ -1190,8 +1199,67 @@
       } catch {}
     }, 250);
   }
+  function getEmbeddedConfig() {
+    try {
+      const el = $('EMBEDDED_CONFIG');
+      if (el && el.textContent && el.textContent.trim() !== 'null') return JSON.parse(el.textContent);
+    } catch {}
+    return null;
+  }
+  let selfHtmlHandle = null;
+  async function saveConfigIntoOriginalHtml() {
+    const cfg = { auditores: AUDITORES.slice(), subcategorias: SUBCATEGORIAS.slice() };
+    const safeJson = JSON.stringify(cfg).replace(/<\//g, '<\\/');
+    const clone = document.documentElement.cloneNode(true);
+    const slot = clone.querySelector('#EMBEDDED_CONFIG');
+    if (slot) slot.textContent = safeJson;
+    clone.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+    clone.querySelectorAll('.toast').forEach(el => el.remove());
+    ['multiVentaList', 'stagesList', 'audiosContainer', 'subcatChips'].forEach(id => {
+      const n = clone.querySelector('#' + id);
+      if (n) n.innerHTML = '';
+    });
+    const htmlStr = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+    const sugName = decodeURIComponent((location.pathname || '').split('/').pop() || '') || 'Generador_Ficha_Auditoria.html';
+    if (selfHtmlHandle) {
+      try {
+        const w = await selfHtmlHandle.createWritable();
+        await w.write(blob);
+        await w.close();
+        toast('Configuración guardada permanentemente en ' + (selfHtmlHandle.name || sugName) + '.', 'ok');
+        return;
+      } catch {}
+    }
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        const sh = await window.showSaveFilePicker({
+          suggestedName: sugName,
+          types: [{ description: 'Archivo HTML', accept: { 'text/html': ['.html'] } }]
+        });
+        const w = await sh.createWritable();
+        await w.write(blob);
+        await w.close();
+        selfHtmlHandle = sh;
+        toast('Guardado dentro del HTML (' + (sh.name || sugName) + '). Elige reemplazar el original si te pregunta.', 'ok');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = sugName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('HTML actualizado descargado (' + sugName + '). Reemplaza tu archivo original con esta descarga.', 'ok');
+  }
+
   function loadLocal() {
     try {
+      const emb = getEmbeddedConfig();
+      if (emb && Array.isArray(emb.auditores) && emb.auditores.length) AUDITORES = emb.auditores.slice();
+      if (emb && Array.isArray(emb.subcategorias) && emb.subcategorias.length) SUBCATEGORIAS = emb.subcategorias.slice();
       const aRaw = localStorage.getItem(AUD_KEY);
       if (aRaw) {
         const arr = JSON.parse(aRaw);
@@ -2019,6 +2087,110 @@
     return null;
   }
 
+  function normXlsxKey(s) {
+    // Limpia tildes y mojibake (ej. CAMPAÃƒÂ‘A -> CAMPAA) para identificar etiquetas de Venta-*.xlsx
+    return String(s ?? '').toUpperCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\x20-\x7E]/g, '')
+      .replace(/[:]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function excelColRefToIdx(ref) {
+    const m = String(ref || '').match(/^([A-Z]+)/i);
+    if (!m) return 0;
+    let n = 0;
+    for (let i = 0; i < m[1].length; i++) n = n * 26 + (m[1].toUpperCase().charCodeAt(i) - 64);
+    return n - 1;
+  }
+  function excelSerialToIso(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 25000 || num > 65000) return '';
+    const utc = new Date(Date.UTC(1899, 11, 30) + Math.floor(num) * 86400000);
+    return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth() + 1).padStart(2, '0')}-${String(utc.getUTCDate()).padStart(2, '0')}`;
+  }
+  async function parseVentaXlsxArrayBuffer(ab) {
+    const sstXml = await readZipEntryText(ab, 'xl/sharedStrings.xml');
+    const sst = [];
+    if (sstXml) {
+      const doc = new DOMParser().parseFromString(sstXml, 'application/xml');
+      const sis = doc.getElementsByTagName('si');
+      for (let i = 0; i < sis.length; i++) {
+        const ts = sis[i].getElementsByTagName('t');
+        let t = '';
+        for (let j = 0; j < ts.length; j++) t += ts[j].textContent || '';
+        sst.push(t);
+      }
+    }
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    const wbXml = await readZipEntryText(ab, 'xl/workbook.xml');
+    const relsXml = await readZipEntryText(ab, 'xl/_rels/workbook.xml.rels');
+    if (wbXml && relsXml) {
+      const wbDoc = new DOMParser().parseFromString(wbXml, 'application/xml');
+      const relDoc = new DOMParser().parseFromString(relsXml, 'application/xml');
+      const firstSh = wbDoc.getElementsByTagName('sheet')[0];
+      if (firstSh) {
+        const rid = firstSh.getAttribute('r:id') || firstSh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        const rels = relDoc.getElementsByTagName('Relationship');
+        for (let i = 0; i < rels.length; i++) {
+          if (rels[i].getAttribute('Id') === rid) {
+            let tgt = (rels[i].getAttribute('Target') || '').replace(/^\/+/, '');
+            if (!tgt.startsWith('xl/')) tgt = 'xl/' + tgt;
+            sheetPath = tgt;
+            break;
+          }
+        }
+      }
+    }
+    const shXml = await readZipEntryText(ab, sheetPath);
+    if (!shXml) throw new Error('No se pudo leer la hoja del Excel.');
+    const shDoc = new DOMParser().parseFromString(shXml, 'application/xml');
+    const rowNodes = shDoc.getElementsByTagName('row');
+    let dni = '', titular = '', fechaRegistro = '';
+    const dirs = [];
+    for (let r = 0; r < rowNodes.length; r++) {
+      const cs = rowNodes[r].getElementsByTagName('c');
+      const rowVals = [];
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        const ci = excelColRefToIdx(c.getAttribute('r'));
+        const t = c.getAttribute('t') || 'n';
+        let val = '';
+        if (t === 's') {
+          const v = c.getElementsByTagName('v')[0];
+          if (v) val = sst[parseInt(v.textContent, 10)] ?? '';
+        } else if (t === 'inlineStr') {
+          const ts = c.getElementsByTagName('t');
+          for (let j = 0; j < ts.length; j++) val += ts[j].textContent || '';
+        } else {
+          const v = c.getElementsByTagName('v')[0];
+          if (v) val = v.textContent || '';
+        }
+        rowVals[ci] = { val: String(val ?? '').trim(), t };
+      }
+      const kRaw = rowVals[0] ? rowVals[0].val : '';
+      const vObj = rowVals[1] || { val: '', t: '' };
+      const vRaw = vObj.val;
+      if (!kRaw || !vRaw) continue;
+      const kn = normXlsxKey(kRaw);
+      if (/^(NIF\/?NIE|DNI\/?NIE|NIF|NIE|DNI|CIF)$/.test(kn)) {
+        dni = vRaw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      } else if (/^(NOMBRES Y APELLIDOS|TITULAR|CLIENTE)$/.test(kn)) {
+        titular = vRaw.toUpperCase().replace(/\s+/g, ' ').trim();
+      } else if (/^DIRECCION(ES)?$/.test(kn)) {
+        vRaw.split(/\r?\n/).forEach(ln => {
+          const cleaned = ln.replace(/^[\-•\*]+\s*/, '').trim();
+          if (cleaned && cleaned !== '—' && cleaned !== '-') dirs.push(cleaned);
+        });
+      } else if ((kn.includes('FECHA') && (kn.includes('REGISTRO') || kn.includes('VENTA'))) || kn === 'FECHA') {
+        if (!kn.includes('NACIMIENTO')) {
+          fechaRegistro = (vObj.t === 'n' && /^\d+(?:\.\d+)?$/.test(vRaw) ? excelSerialToIso(vRaw) : '') || parseSpanishDateToIso(vRaw) || fechaRegistro;
+        }
+      }
+    }
+    if (dirs.length) return dirs.map(d => ({ dni, titular, fechaRegistro, direccion: d }));
+    if (dni || titular || fechaRegistro) return [{ dni, titular, fechaRegistro, direccion: '' }];
+    return [];
+  }
+
   function detectTramoStyleFromPara(pEl) {
     const runs = pEl.getElementsByTagNameNS('*', 'r');
     for (let i = 0; i < runs.length; i++) {
@@ -2322,6 +2494,12 @@
         $('pvTextarea').focus();
         return;
       }
+      const xBtn = e.target.closest('.mv-xlsx-btn');
+      if (xBtn) {
+        pasteVentaTargetIdx = parseInt(xBtn.dataset.mvidx, 10);
+        $('inputVentaXlsx').click();
+        return;
+      }
       const flBtn = e.target.closest('.mv-flag-btn');
       if (flBtn) {
         const idx = parseInt(flBtn.dataset.mvidx, 10);
@@ -2340,6 +2518,69 @@
         if (pos >= 0) arr.splice(pos, 1); else arr.push(sc);
         scBtn.classList.toggle('active');
         scheduleSave();
+      }
+    });
+
+    // Botón Cargar Excel(s) de venta (.xlsx)
+    const applyLoadedVentaItems = (items, sourceLabel) => {
+      if (!items.length) { toast('No se encontraron datos de cliente en el Excel.', 'err'); return; }
+      if (items[0].dni) FORM.dni = items[0].dni;
+      if (items[0].titular) FORM.titular = items[0].titular;
+      const missingDate = items.some(it => !it.fechaRegistro);
+      if (pasteVentaTargetIdx >= 0 && FORM.ventasMulti[pasteVentaTargetIdx]) {
+        const vm = FORM.ventasMulti[pasteVentaTargetIdx];
+        if (items[0].fechaRegistro) vm.fechaRegistro = items[0].fechaRegistro;
+        if (items[0].direccion) vm.direccion = items[0].direccion;
+        for (let k = 1; k < items.length; k++) {
+          FORM.ventasMulti.push(makeEmptyMultiVenta(items[k].fechaRegistro, items[k].direccion, FORM.edicion || 'Por definir'));
+        }
+        toast(`Excel cargado en Dirección #${pasteVentaTargetIdx + 1}.${missingDate ? ' (Recuerda indicar la Fecha de registro si aplica.)' : ''}`, 'ok');
+      } else if (pasteVentaTargetIdx === -2 || items.length > 1) {
+        FORM.multiVenta = true;
+        if (pasteVentaTargetIdx === -1) {
+          FORM.ventasMulti = items.map(it => makeEmptyMultiVenta(it.fechaRegistro, it.direccion, FORM.edicion || 'Por definir'));
+        } else {
+          items.forEach(it => {
+            if (FORM.ventasMulti.length === 1 && !FORM.ventasMulti[0].direccion && !FORM.ventasMulti[0].fechaRegistro) {
+              FORM.ventasMulti[0].fechaRegistro = it.fechaRegistro;
+              FORM.ventasMulti[0].direccion = it.direccion;
+            } else {
+              FORM.ventasMulti.push(makeEmptyMultiVenta(it.fechaRegistro, it.direccion, FORM.edicion || 'Por definir'));
+            }
+          });
+        }
+        FORM.fechaRegistro = items[0].fechaRegistro || FORM.fechaRegistro;
+        FORM.direccion = items[0].direccion || FORM.direccion;
+        toast(`Multiventa activada con ${FORM.ventasMulti.length} dirección(es) desde ${sourceLabel}.${missingDate ? ' (Verifica la Fecha de registro.)' : ''}`, 'ok');
+      } else {
+        if (items[0].fechaRegistro) FORM.fechaRegistro = items[0].fechaRegistro;
+        if (items[0].direccion) FORM.direccion = items[0].direccion;
+        toast(`Datos cargados desde ${sourceLabel}.${missingDate ? ' (Este Excel no traía Fecha de registro; escríbela si aplica.)' : ''}`, 'ok');
+      }
+      renderHeaderFields();
+      scheduleSave();
+    };
+    $('btnLoadVentaXlsx').addEventListener('click', () => {
+      pasteVentaTargetIdx = -1;
+      $('inputVentaXlsx').click();
+    });
+    $('btnMvLoadXlsx').addEventListener('click', () => {
+      pasteVentaTargetIdx = -2;
+      $('inputVentaXlsx').click();
+    });
+    $('inputVentaXlsx').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      try {
+        const allItems = [];
+        for (const f of files) {
+          const parsed = await parseVentaXlsxArrayBuffer(await f.arrayBuffer());
+          allItems.push(...parsed);
+        }
+        applyLoadedVentaItems(allItems, files.length === 1 ? files[0].name : `${files.length} archivos Excel`);
+      } catch (err) {
+        toast('Error al leer Excel de venta: ' + err.message, 'err');
       }
     });
 
@@ -2685,6 +2926,14 @@
       $('auditoresModal').classList.add('hidden');
       toast(`Lista actualizada (${AUDITORES.length} auditores).`, 'ok');
     });
+    $('aSaveIntoHtml').addEventListener('click', async () => {
+      const lines = parseAuditoresTxt($('aTextarea').value);
+      if (lines.length) AUDITORES = lines;
+      try { localStorage.setItem(AUD_KEY, JSON.stringify(AUDITORES)); } catch {}
+      renderAuditorSelect();
+      $('auditoresModal').classList.add('hidden');
+      await saveConfigIntoOriginalHtml();
+    });
 
     // Modal Subcategorías
     $('btnSubcats').addEventListener('click', () => {
@@ -2709,6 +2958,15 @@
       if (FORM.multiVenta) renderMultiVentaBox();
       $('subcatModal').classList.add('hidden');
       toast(`Subcategorías actualizadas (${SUBCATEGORIAS.length}).`, 'ok');
+    });
+    $('scSaveIntoHtml').addEventListener('click', async () => {
+      const lines = parseSubcategoriasTxt($('scTextarea').value);
+      if (lines.length) SUBCATEGORIAS = lines;
+      try { localStorage.setItem(SUBCAT_KEY, JSON.stringify(SUBCATEGORIAS)); } catch {}
+      renderSubcatChips();
+      if (FORM.multiVenta) renderMultiVentaBox();
+      $('subcatModal').classList.add('hidden');
+      await saveConfigIntoOriginalHtml();
     });
 
     // Modal pegar varios tramos
