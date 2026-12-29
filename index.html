@@ -131,6 +131,29 @@
   .ed-btn.active[data-val="Apto"] { background: var(--green-bg); border-color: var(--green); color: var(--green); }
   .ed-btn.active[data-val="No editable"] { background: var(--red-bg); border-color: var(--red); color: var(--red); }
   .ed-btn.active[data-val="No necesita edición"] { background: var(--sky-bg); border-color: var(--sky); color: var(--sky); }
+  .ed-btn.active[data-val="POSIBLE FRAUDE"] { background: #fff7ed; border-color: #ea580c; color: #c2410c; }
+  .ed-btn.active[data-val="ATENCIÓN"] { background: #fffbeb; border-color: #d97706; color: #b45309; }
+
+  .subcat-chip {
+    background: #fff; border: 1.5px solid var(--border-strong); color: var(--muted);
+    padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .subcat-chip:hover { background: var(--surface-2); border-color: #94a3b8; }
+  .subcat-chip.active { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+
+  .mv-toggle-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 9px; padding: 9px 12px; margin-bottom: 12px;
+  }
+  .mv-card {
+    border: 1.5px solid #cbd5e1; border-left: 4px solid #1e3a8a; border-radius: 9px;
+    background: #f8fafc; padding: 11px 13px; margin-bottom: 10px;
+  }
+  .mv-card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px; font-size: 12.5px; font-weight: 800; color: #1e3a8a;
+  }
 
   /* Quick Observation Chips */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -350,6 +373,7 @@
   <div class="top-actions">
     <button class="btn btn-dark" id="btnOpenDocx" title="Abrir un Word creado antes para editarlo">Abrir Word para editar</button>
     <button class="btn btn-dark" id="btnAuditores" title="Ver o cambiar la lista de auditores">Lista de auditores</button>
+    <button class="btn btn-dark" id="btnSubcats" title="Ver o cambiar las subcategorías (SUBCATEGORIAS.txt)">Subcategorías</button>
     <button class="btn btn-dark" id="btnNewFicha" title="Limpiar para empezar otra llamada">Nueva ficha</button>
     <button class="btn btn-dark" id="btnQuickDlTop" title="Descargar directamente a la carpeta Descargas">Descarga rápida</button>
     <button class="btn btn-primary" id="btnDownloadTop" title="Elegir en qué carpeta guardar el archivo Word">Guardar Word (.docx)</button>
@@ -360,7 +384,18 @@
 <main class="container">
   <!-- SECCIÓN 1 -->
   <section class="card">
-    <h2 class="sec-title"><span><span class="sec-num">1.</span> Datos del Cliente y Dictamen</span></h2>
+    <h2 class="sec-title">
+      <span><span class="sec-num">1.</span> Datos del Cliente y Dictamen</span>
+      <button type="button" class="btn btn-sm btn-blue" id="btnPasteVenta" title="Pegar el texto 'DETALLE DE VENTA' para autocompletar DNI, Nombre, Fecha de registro y Dirección">📋 Pegar detalle de venta</button>
+    </h2>
+
+    <div class="mv-toggle-bar">
+      <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;font-weight:700;color:#1e3a8a">
+        <input type="checkbox" id="chkMultiVenta" style="width:16px;height:16px;cursor:pointer">
+        Multiventa (varias direcciones — genera 1 archivo Word por cada dirección)
+      </label>
+      <span id="mvHint" style="font-size:11.5px;color:var(--muted)">Si pegas un detalle con 2 o más direcciones, se activará automáticamente.</span>
+    </div>
 
     <div class="grid-3">
       <div class="field">
@@ -372,7 +407,7 @@
         <input type="text" id="inpTitular" placeholder="Ej. JORGE MANUEL OZORES JACK" autocomplete="off">
       </div>
       <div class="field">
-        <label>Fecha de auditoría</label>
+        <label>Fecha de auditoría <span style="font-weight:500;text-transform:none;color:var(--soft)">(cuando auditas)</span></label>
         <input type="date" id="inpFecha">
       </div>
     </div>
@@ -383,22 +418,59 @@
         <select id="selAuditor"></select>
       </div>
       <div class="field">
-        <label>Dictamen (Edición)</label>
-        <div class="edicion-pills" id="edicionPills">
-          <button type="button" class="ed-btn active" data-val="Por definir">Por definir</button>
-          <button type="button" class="ed-btn" data-val="Apto">Apto</button>
-          <button type="button" class="ed-btn" data-val="No editable">No editable</button>
-          <button type="button" class="ed-btn" data-val="No necesita edición">No necesita edición</button>
+        <label>Control de edición (viaja guardado dentro del Word)</label>
+        <div class="edicion-pills" id="ctrlEditPills" style="grid-template-columns:repeat(3,1fr)">
+          <button type="button" class="ed-btn active" data-val="SIN EDITAR">SIN EDITAR</button>
+          <button type="button" class="ed-btn" data-val="EDITADO">EDITADO</button>
+          <button type="button" class="ed-btn" data-val="VENTA OK">VENTA OK</button>
         </div>
       </div>
     </div>
 
-    <div class="field" style="margin-top:8px">
-      <label>Control de edición (viaja guardado dentro del Word)</label>
-      <div class="edicion-pills" id="ctrlEditPills" style="grid-template-columns:repeat(3,1fr);max-width:520px">
-        <button type="button" class="ed-btn active" data-val="SIN EDITAR">SIN EDITAR</button>
-        <button type="button" class="ed-btn" data-val="EDITADO">EDITADO</button>
-        <button type="button" class="ed-btn" data-val="VENTA OK">VENTA OK</button>
+    <!-- MODO VENTA INDIVIDUAL -->
+    <div id="singleVentaBox">
+      <div class="grid-3" style="grid-template-columns: 200px 1fr; margin-top:4px">
+        <div class="field">
+          <label>Fecha de registro <span style="font-weight:500;text-transform:none;color:var(--soft)">(fecha venta)</span></label>
+          <input type="date" id="inpFechaReg">
+        </div>
+        <div class="field">
+          <label>Dirección de la venta</label>
+          <input type="text" id="inpDireccion" placeholder="Ej. Calle Espronceda 3 (002 c), 18007 Granada" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:4px">
+        <div class="field">
+          <label>Dictamen (Edición)</label>
+          <div class="edicion-pills" id="edicionPills">
+            <button type="button" class="ed-btn active" data-val="Por definir">Por definir</button>
+            <button type="button" class="ed-btn" data-val="Apto">Apto</button>
+            <button type="button" class="ed-btn" data-val="No editable">No editable</button>
+            <button type="button" class="ed-btn" data-val="No necesita edición">No necesita edición</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Estado Auditoría <span style="font-weight:500;text-transform:none;color:var(--soft)">(opcional · clic de nuevo para quitar)</span></label>
+          <div class="edicion-pills" id="estadoAudPills" style="grid-template-columns:repeat(2,1fr)">
+            <button type="button" class="ed-btn" data-val="ATENCIÓN">ATENCIÓN</button>
+            <button type="button" class="ed-btn" data-val="POSIBLE FRAUDE">POSIBLE FRAUDE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:6px">
+        <label>Subcategoría <span style="font-weight:500;text-transform:none;color:var(--soft)">(opcional · puedes marcar una o varias · editable desde SUBCATEGORIAS.txt)</span></label>
+        <div class="chips" id="subcatChips" style="margin-top:2px"></div>
+      </div>
+    </div>
+
+    <!-- MODO MULTIVENTA (múltiples direcciones) -->
+    <div id="multiVentaBox" class="hidden" style="margin-top:6px">
+      <div id="multiVentaList"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="btn btn-sm btn-blue" id="btnMvAddDir">+ Agregar otra dirección</button>
+        <button type="button" class="btn btn-sm" id="btnMvPasteMulti">📋 Pegar otro detalle de venta</button>
       </div>
     </div>
 
@@ -488,6 +560,50 @@
   </div>
 </div>
 
+<!-- MODAL SUBCATEGORIAS -->
+<div class="overlay hidden" id="subcatModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Subcategorías de Auditoría (SUBCATEGORIAS.txt)</span>
+      <button class="btn btn-sm btn-danger" id="scClose">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;font-size:12.5px;color:var(--muted)">Una subcategoría por línea. Cuando subes este generador a GitHub, basta editar <code>SUBCATEGORIAS.txt</code> y se actualiza solo para todos.</p>
+      <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-sm" id="scLoadBtn">Cargar SUBCATEGORIAS.txt</button>
+        <button class="btn btn-sm btn-blue hidden" id="scReloadRemoteBtn">Actualizar desde SUBCATEGORIAS.txt</button>
+        <input type="file" id="inputSubcatTxt" accept=".txt" class="hidden">
+      </div>
+      <div id="scSyncHint" style="font-size:11.5px;color:var(--muted);margin-bottom:8px"></div>
+      <textarea class="code-area" id="scTextarea"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-blue" id="scSave">Guardar subcategorías</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PEGAR DETALLE DE VENTA -->
+<div class="overlay hidden" id="pasteVentaModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="pvTitle">Pegar detalle de venta</span>
+      <button class="btn btn-sm btn-danger" id="pvClose">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;font-size:12.5px;color:var(--muted)">
+        Pega uno o varios bloques de <strong>DETALLE DE VENTA</strong>. Se completarán automáticamente <strong>DNI</strong>, <strong>Nombre</strong>, <strong>Fecha de registro</strong> y <strong>Dirección(es)</strong>.<br>
+        Si detecta 2 o más direcciones, se activará el modo <strong>Multiventa</strong> automáticamente.
+      </p>
+      <textarea class="code-area" id="pvTextarea" placeholder="DETALLE DE VENTA · VENTA31324&#10;Fecha de registro: 1 de diciembre de 2026 a las 11:49 a. m.&#10;NOMBRES Y APELLIDOS: ...&#10;NIF/NIE: ...&#10;DIRECCIONES: - calle ..."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="pvCancel">Cancelar</button>
+      <button class="btn btn-blue" id="pvApply">Autocompletar datos</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL PEGAR VARIOS TRAMOS -->
 <div class="overlay hidden" id="pasteModal">
   <div class="modal">
@@ -542,6 +658,18 @@
     { num: '10', title: 'Despedida formal' },
   ];
 
+  const DEFAULT_SUBCATEGORIAS = [
+    'DESCUENTO',
+    'POST BENEFICIOS',
+    'INFORMACION ERRONEA',
+    'PERMANENCIA',
+    'EQUIPO',
+    'CAMBIO DE DIRECCION',
+    'TRASLADO',
+    'NO ES TITULAR'
+  ];
+  const AUDIT_FLAGS = ['ATENCIÓN', 'POSIBLE FRAUDE'];
+  const SUBCAT_KEY = 'gen_ficha_subcategorias_v1';
   const DRAFT_KEY = 'gen_ficha_auditoria_draft_v2';
   const AUD_KEY = 'gen_ficha_auditoria_list_v1';
   const LAST_AUD_KEY = 'gen_ficha_last_auditor_v1';
@@ -586,18 +714,37 @@
   }
 
   let AUDITORES = DEFAULT_AUDITORES.slice();
+  let SUBCATEGORIAS = DEFAULT_SUBCATEGORIAS.slice();
   let FORM = createBlankForm('');
   let pasteTargetAudioIdx = -1;
+  let pasteVentaTargetIdx = -1; // -1 = cabecera general / auto, >= 0 = tarjeta multiventa
   let saveTimer = null;
+
+  function makeEmptyMultiVenta(fechaRegistro = '', direccion = '', edicion = 'Por definir') {
+    return {
+      fechaRegistro,
+      direccion,
+      edicion,
+      estadoAuditoria: '',
+      subcategorias: [],
+      observacion: ''
+    };
+  }
 
   function createBlankForm(keepAuditor) {
     return {
       dni: '',
       titular: '',
       fecha: todayIso(),
+      fechaRegistro: '',
+      direccion: '',
       auditor: keepAuditor || '',
       edicion: 'Por definir',
       controlEdicion: 'SIN EDITAR',
+      estadoAuditoria: '',
+      subcategorias: [],
+      multiVenta: false,
+      ventasMulti: [makeEmptyMultiVenta()],
       observacion: '',
       obsAdicionales: '',
       stages: makeEmptyStages(),
@@ -813,10 +960,84 @@
     sel.value = prev || '';
   }
 
+  function renderSubcatChips() {
+    const box = $('subcatChips');
+    if (!box) return;
+    const activeSet = new Set(FORM.subcategorias || []);
+    const all = SUBCATEGORIAS.slice();
+    (FORM.subcategorias || []).forEach(s => { if (!all.includes(s)) all.push(s); });
+    box.innerHTML = all.map(sc => {
+      const on = activeSet.has(sc);
+      return `<button type="button" class="subcat-chip ${on ? 'active' : ''}" data-sc="${escHtml(sc)}">${escHtml(sc)}</button>`;
+    }).join('');
+  }
+
+  function renderMultiVentaBox() {
+    const isMv = !!FORM.multiVenta;
+    if ($('chkMultiVenta')) $('chkMultiVenta').checked = isMv;
+    if ($('singleVentaBox')) $('singleVentaBox').classList.toggle('hidden', isMv);
+    if ($('multiVentaBox')) $('multiVentaBox').classList.toggle('hidden', !isMv);
+    if (!isMv) return;
+    if (!Array.isArray(FORM.ventasMulti) || !FORM.ventasMulti.length) {
+      FORM.ventasMulti = [makeEmptyMultiVenta(FORM.fechaRegistro || '', FORM.direccion || '', FORM.edicion || 'Por definir')];
+    }
+    const allSubs = SUBCATEGORIAS.slice();
+    FORM.ventasMulti.forEach(vm => (vm.subcategorias || []).forEach(s => { if (!allSubs.includes(s)) allSubs.push(s); }));
+    $('multiVentaList').innerHTML = FORM.ventasMulti.map((vm, i) => {
+      const subSet = new Set(vm.subcategorias || []);
+      const edOpts = ['Por definir', 'Apto', 'No editable', 'No necesita edición']
+        .map(v => `<option value="${v}" ${(vm.edicion || 'Por definir') === v ? 'selected' : ''}>${v}</option>`).join('');
+      return `<div class="mv-card" data-mvidx="${i}">
+        <div class="mv-card-head">
+          <span>Venta / Dirección #${i + 1}</span>
+          <span style="display:flex;gap:6px">
+            <button type="button" class="btn btn-sm mv-paste-btn" data-mvidx="${i}">📋 Pegar detalle</button>
+            ${FORM.ventasMulti.length > 1 ? `<button type="button" class="btn btn-sm btn-danger mv-del-btn" data-mvidx="${i}">Quitar</button>` : ''}
+          </span>
+        </div>
+        <div class="grid-3" style="grid-template-columns:180px 1fr 175px;margin-bottom:6px">
+          <div class="field" style="margin:0">
+            <label>Fecha de registro</label>
+            <input type="date" class="mv-freg" data-mvidx="${i}" value="${escHtml(vm.fechaRegistro || '')}">
+          </div>
+          <div class="field" style="margin:0">
+            <label>Dirección</label>
+            <input type="text" class="mv-dir" data-mvidx="${i}" value="${escHtml(vm.direccion || '')}" placeholder="Calle, portal, piso, CP, localidad...">
+          </div>
+          <div class="field" style="margin:0">
+            <label>Dictamen (Edición)</label>
+            <select class="mv-ed" data-mvidx="${i}">${edOpts}</select>
+          </div>
+        </div>
+        <div class="grid-2" style="grid-template-columns:280px 1fr;gap:10px;align-items:start">
+          <div class="field" style="margin:0">
+            <label>Estado Auditoría <span style="font-weight:500;text-transform:none;color:var(--soft)">(clic de nuevo quita)</span></label>
+            <div class="edicion-pills" style="grid-template-columns:repeat(2,1fr)">
+              <button type="button" class="ed-btn mv-flag-btn ${vm.estadoAuditoria === 'ATENCIÓN' ? 'active' : ''}" data-mvidx="${i}" data-val="ATENCIÓN">ATENCIÓN</button>
+              <button type="button" class="ed-btn mv-flag-btn ${vm.estadoAuditoria === 'POSIBLE FRAUDE' ? 'active' : ''}" data-mvidx="${i}" data-val="POSIBLE FRAUDE">POSIBLE FRAUDE</button>
+            </div>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Subcategorías de esta dirección</label>
+            <div class="chips" style="margin-top:2px">
+              ${allSubs.map(sc => `<button type="button" class="subcat-chip mv-sc-btn ${subSet.has(sc) ? 'active' : ''}" data-mvidx="${i}" data-sc="${escHtml(sc)}">${escHtml(sc)}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin:8px 0 0">
+          <label>Observación específica para esta dirección <span style="font-weight:500;text-transform:none;color:var(--soft)">(opcional; si está vacía usa la observación principal)</span></label>
+          <input type="text" class="mv-obs" data-mvidx="${i}" value="${escHtml(vm.observacion || '')}" placeholder="Solo si esta dirección tiene una observación distinta...">
+        </div>
+      </div>`;
+    }).join('');
+  }
+
   function renderHeaderFields() {
     $('inpDni').value = FORM.dni;
     $('inpTitular').value = FORM.titular;
     $('inpFecha').value = FORM.fecha || todayIso();
+    if ($('inpFechaReg')) $('inpFechaReg').value = FORM.fechaRegistro || '';
+    if ($('inpDireccion')) $('inpDireccion').value = FORM.direccion || '';
     $('inpObs').value = FORM.observacion;
     $('inpObsExtra').value = FORM.obsAdicionales || '';
     autoGrow($('inpObsExtra'));
@@ -828,6 +1049,12 @@
     document.querySelectorAll('#ctrlEditPills .ed-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.val === ceVal);
     });
+    const eaVal = AUDIT_FLAGS.includes(FORM.estadoAuditoria) ? FORM.estadoAuditoria : '';
+    document.querySelectorAll('#estadoAudPills .ed-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === eaVal);
+    });
+    renderSubcatChips();
+    renderMultiVentaBox();
     updateOutName();
   }
 
@@ -970,17 +1197,38 @@
         const arr = JSON.parse(aRaw);
         if (Array.isArray(arr) && arr.length) AUDITORES = arr;
       }
+      const scRaw = localStorage.getItem(SUBCAT_KEY);
+      if (scRaw) {
+        const arr = JSON.parse(scRaw);
+        if (Array.isArray(arr) && arr.length) SUBCATEGORIAS = arr;
+      }
       const dRaw = localStorage.getItem(DRAFT_KEY) || localStorage.getItem('gen_ficha_auditoria_draft_v1');
       if (dRaw) {
         const obj = JSON.parse(dRaw);
         if (obj && Array.isArray(obj.audios)) {
+          const normFlag = (v) => v === 'FRAUDE' ? 'POSIBLE FRAUDE' : (AUDIT_FLAGS.includes(v) ? v : '');
           FORM = {
             dni: obj.dni || '',
             titular: obj.titular || '',
             fecha: obj.fecha || todayIso(),
+            fechaRegistro: obj.fechaRegistro || '',
+            direccion: obj.direccion || '',
             auditor: obj.auditor || '',
             edicion: ['Por definir', 'Apto', 'No editable', 'No necesita edición'].includes(obj.edicion) ? obj.edicion : 'Por definir',
             controlEdicion: ['SIN EDITAR', 'EDITADO', 'VENTA OK'].includes(obj.controlEdicion) ? obj.controlEdicion : 'SIN EDITAR',
+            estadoAuditoria: normFlag(obj.estadoAuditoria),
+            subcategorias: Array.isArray(obj.subcategorias) ? obj.subcategorias.filter(Boolean) : [],
+            multiVenta: !!obj.multiVenta,
+            ventasMulti: (Array.isArray(obj.ventasMulti) && obj.ventasMulti.length)
+              ? obj.ventasMulti.map(vm => ({
+                  fechaRegistro: vm.fechaRegistro || '',
+                  direccion: vm.direccion || '',
+                  edicion: ['Por definir', 'Apto', 'No editable', 'No necesita edición'].includes(vm.edicion) ? vm.edicion : 'Por definir',
+                  estadoAuditoria: normFlag(vm.estadoAuditoria),
+                  subcategorias: Array.isArray(vm.subcategorias) ? vm.subcategorias.filter(Boolean) : [],
+                  observacion: vm.observacion || ''
+                }))
+              : [makeEmptyMultiVenta()],
             observacion: obj.observacion || '',
             obsAdicionales: obj.obsAdicionales || '',
             stages: (Array.isArray(obj.stages) && obj.stages.length === ETAPAS.length)
@@ -1010,6 +1258,127 @@
     } catch {
       FORM = createBlankForm('');
     }
+  }
+
+  function parseSubcategoriasTxt(text) {
+    const out = [];
+    const seen = new Set();
+    for (const raw of String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) continue;
+      line.split('|').forEach(part => {
+        const nm = part.replace(/\s+/g, ' ').trim().toUpperCase();
+        if (nm && !seen.has(nm)) { seen.add(nm); out.push(nm); }
+      });
+    }
+    return out;
+  }
+
+  async function syncSubcategoriasFromFile(showFeedback = false) {
+    const hint = $('scSyncHint');
+    const btnReload = $('scReloadRemoteBtn');
+    const isWeb = location.protocol === 'http:' || location.protocol === 'https:';
+    if (!isWeb) {
+      if (btnReload) btnReload.classList.add('hidden');
+      if (hint) hint.textContent = 'Modo local: usando subcategorías guardadas en este navegador o lista interna.';
+      return;
+    }
+    if (btnReload) btnReload.classList.remove('hidden');
+    try {
+      const res = await fetch(`./SUBCATEGORIAS.txt?v=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const parsed = parseSubcategoriasTxt(await res.text());
+      if (parsed.length) {
+        SUBCATEGORIAS = parsed;
+        try { localStorage.setItem(SUBCAT_KEY, JSON.stringify(SUBCATEGORIAS)); } catch {}
+        renderSubcatChips();
+        if (FORM.multiVenta) renderMultiVentaBox();
+        if (hint) hint.textContent = `Sincronizado con SUBCATEGORIAS.txt (${parsed.length} subcategorías).`;
+        if (showFeedback) toast(`Subcategorías actualizadas (${parsed.length}).`, 'ok');
+      }
+    } catch {
+      if (hint) hint.textContent = 'No se encontró SUBCATEGORIAS.txt en el servidor; usando lista local.';
+      if (showFeedback) toast('No se pudo leer SUBCATEGORIAS.txt en este servidor.', 'err');
+    }
+  }
+
+  /* Parser del bloque DETALLE DE VENTA (1 o varios bloques / 1 o varias direcciones) */
+  function parseSpanishDateToIso(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    let m = s.match(/(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    const months = {
+      enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
+      julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10',
+      noviembre: '11', diciembre: '12'
+    };
+    m = s.toLowerCase().match(/(\d{1,2})\s+de\s+([a-záéíóú]+)\s+(?:de|del)\s+(\d{4})/i);
+    if (m && months[m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) {
+      const mm = months[m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '')];
+      return `${m[3]}-${mm}-${m[1].padStart(2, '0')}`;
+    }
+    m = s.match(/(\d{1,2})[\-\/\.](\d{1,2})[\-\/\.](\d{2,4})/);
+    if (m) {
+      let y = parseInt(m[3], 10); if (y < 100) y += 2000;
+      return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    }
+    return '';
+  }
+
+  function parseVentaDetailText(raw) {
+    const txt = String(raw || '').replace(/\r/g, '');
+    const blocks = txt.split(/(?=^\s*DETALLE\s+DE\s+VENTA\b)/mi).map(b => b.trim()).filter(Boolean);
+    const items = [];
+    for (const blk of (blocks.length ? blocks : [txt])) {
+      const lines = blk.split('\n');
+      let dni = '', titular = '', fechaRegistro = '';
+      const dirs = [];
+      let inDir = false;
+      for (const lnRaw of lines) {
+        const ln = lnRaw.trim();
+        if (!ln || /^==/.test(ln)) { inDir = false; continue; }
+        let m;
+        if ((m = ln.match(/^Fecha\s+de\s+registro\s*:\s*(.+)$/i))) {
+          fechaRegistro = parseSpanishDateToIso(m[1]) || fechaRegistro;
+          inDir = false;
+        } else if ((m = ln.match(/^(?:NOMBRES\s+Y\s+APELLIDOS|TITULAR|CLIENTE)\s*:\s*(.+)$/i))) {
+          titular = m[1].trim().toUpperCase();
+          inDir = false;
+        } else if ((m = ln.match(/^(?:NIF\/NIE|DNI\/NIE|NIF|NIE|DNI|CIF)\s*:\s*(.+)$/i))) {
+          dni = m[1].trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          inDir = false;
+        } else if ((m = ln.match(/^DIRECCI[OÓ]N(?:ES)?\s*:\s*(.*)$/i))) {
+          inDir = true;
+          const rest = m[1].replace(/^[\-•\*]+\s*/, '').trim();
+          if (rest && rest !== '—' && rest !== '-') dirs.push(rest);
+        } else if (inDir) {
+          if (/^[A-ZÁÉÍÓÚÑ0-9\/ ]{3,35}\s*:/.test(ln)) {
+            inDir = false;
+          } else {
+            const rest = ln.replace(/^[\-•\*]+\s*/, '').trim();
+            if (rest && rest !== '—' && rest !== '-') dirs.push(rest);
+          }
+        }
+      }
+      if (dirs.length) {
+        dirs.forEach(d => items.push({ dni, titular, fechaRegistro, direccion: d }));
+      } else if (dni || titular || fechaRegistro) {
+        items.push({ dni, titular, fechaRegistro, direccion: '' });
+      }
+    }
+    return items;
+  }
+
+  function buildMultiFilename(formObj, vm, idx) {
+    const clean = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const dni = clean((formObj.dni || '').toUpperCase()) || 'SIN_DNI';
+    const tit = clean((formObj.titular || '').toUpperCase());
+    const dirShort = clean(vm.direccion || '').split(',')[0].slice(0, 28).trim();
+    const parts = [dni];
+    if (tit) parts.push(tit);
+    parts.push(`DIR${idx + 1}${dirShort ? ' ' + dirShort : ''}`);
+    return parts.join(' - ') + '.docx';
   }
 
   function parseAuditoresTxt(text) {
@@ -1221,8 +1590,15 @@
     const dniClean = (formObj.dni || '').toUpperCase().replace(/\s+/g, '');
     const titClean = (formObj.titular || '').trim().toUpperCase();
     const fechaDisp = isoToDisplay(formObj.fecha) || '';
+    const fechaRegDisp = isoToDisplay(formObj.fechaRegistro || '') || '';
+    const dirVal = (formObj.direccion || '').trim();
     const audVal = formObj.auditor || 'Sin asignar';
     const edVal = formObj.edicion || 'Por definir';
+    const ceVal = ['SIN EDITAR', 'EDITADO', 'VENTA OK'].includes(formObj.controlEdicion) ? formObj.controlEdicion : 'SIN EDITAR';
+    const ceCol = ceVal === 'EDITADO' ? '15803D' : ceVal === 'VENTA OK' ? '0369A1' : 'B45309';
+    const eaRaw = formObj.estadoAuditoria === 'FRAUDE' ? 'POSIBLE FRAUDE' : (formObj.estadoAuditoria || '');
+    const eaVal = AUDIT_FLAGS.includes(eaRaw) ? eaRaw : '';
+    const subList = Array.isArray(formObj.subcategorias) ? formObj.subcategorias.map(s => String(s || '').trim()).filter(Boolean) : [];
     const obsVal = (formObj.observacion || '').trim();
 
     // Header
@@ -1232,14 +1608,14 @@
       W, { fill: NAVY, pad: [100, 190, 100, 190] }
     )])], [W], wBorders(BORDER, 4, 6, BORDER, true));
 
-    // Section 1: Datos y Dictamen
-    const c1L = 6656, c1R = 3650;
+    // Section 1: Datos y Dictamen (Nuevo formato oficial con Fecha de registro, Dirección, Estado Auditoría y Subcategoría)
+    const c1L = 6406, c1R = 3900;
     const obsLines = (obsVal || 'Sin observaciones registradas').split(/\r?\n/);
     const obsXml = obsLines.map((ln, idx) =>
       wP((idx === 0 ? wRun('Observación: ', 18, NAVY, true) : '') + wRun(ln, 18, obsVal ? TEXT : PH, false, !obsVal), { line: 210, after: idx < obsLines.length - 1 ? 18 : 0 })
     ).join('');
 
-    const datosTbl = wTable([
+    const datosRows = [
       wTr([
         wTc(wP(
           wRun('DNI: ', 18, NAVY, true) +
@@ -1247,35 +1623,51 @@
           wRun(' - ', 18, TEXT, true) +
           wRun(titClean || '[Sin nombre]', 18, titClean ? TEXT : PH, !!titClean, !titClean),
           { line: 210 }
-        ), c1L, { fill: 'FFFFFF', pad: [64, 110, 64, 110] }),
+        ), c1L, { fill: 'FFFFFF', pad: [60, 110, 60, 110] }),
         wTc(wP(
           wRun('Fecha de auditoría: ', 18, NAVY, true) +
           wRun(fechaDisp || '—', 18, TEXT),
           { line: 210 }
-        ), c1R, { fill: 'FFFFFF', pad: [64, 110, 64, 110] }),
+        ), c1R, { fill: 'FFFFFF', pad: [60, 110, 60, 110] }),
       ]),
       wTr([
-        wTc(wP(wRun('Auditor: ', 18, NAVY, true) + wRun(audVal, 17, TEXT), { line: 210 }), c1L, { fill: SOFT_GRAY, pad: [64, 110, 64, 110] }),
+        wTc(wP(wRun('Auditor: ', 18, NAVY, true) + wRun(audVal, 17, TEXT), { line: 210 }), c1L, { fill: SOFT_GRAY, pad: [60, 110, 60, 110] }),
+        wTc(wP(
+          wRun('Fecha de registro: ', 18, NAVY, true) +
+          wRun(fechaRegDisp || '—', 18, fechaRegDisp ? TEXT : PH, !!fechaRegDisp, !fechaRegDisp),
+          { line: 210 }
+        ), c1R, { fill: SOFT_GRAY, pad: [60, 110, 60, 110] }),
+      ]),
+      wTr([
+        wTc(wP(
+          wRun('Dirección: ', 18, NAVY, true) +
+          wRun(dirVal || '—', 17.5, dirVal ? TEXT : PH, false, !dirVal),
+          { line: 210 }
+        ), W, { fill: 'FFFFFF', pad: [56, 110, 56, 110], span: 2 })
+      ]),
+      wTr([
         wTc(wP(
           wRun('Edición: ', 18, NAVY, true) +
           wRun(edVal, 18, edVal === 'Apto' ? '15803D' : edVal === 'No editable' ? 'B91C1C' : edVal === 'No necesita edición' ? '0369A1' : 'B45309', true),
           { line: 210 }
-        ), c1R, { fill: SOFT_BLUE, pad: [64, 110, 64, 110] }),
-      ]),
-      wTr([
+        ), c1L, { fill: SOFT_BLUE, pad: [56, 110, 56, 110] }),
         wTc(wP(
           wRun('Control de edición: ', 18, NAVY, true) +
-          wRun(
-            (['SIN EDITAR', 'EDITADO', 'VENTA OK'].includes(formObj.controlEdicion) ? formObj.controlEdicion : 'SIN EDITAR'),
-            18,
-            formObj.controlEdicion === 'EDITADO' ? '15803D' : formObj.controlEdicion === 'VENTA OK' ? '0369A1' : 'B45309',
-            true
-          ),
+          wRun(ceVal, 18, ceCol, true),
           { line: 210 }
-        ), W, { fill: SOFT_GRAY, pad: [54, 110, 54, 110], span: 2 })
-      ]),
-      wTr([wTc(obsXml, W, { fill: SOFT_SKY, pad: [68, 110, 68, 110], span: 2 })])
-    ], [c1L, c1R], wBorders(BORDER, 4, 8, NAVY));
+        ), c1R, { fill: SOFT_GRAY, pad: [56, 110, 56, 110] }),
+      ])
+    ];
+    if (eaVal || subList.length) {
+      const eaCol = eaVal === 'POSIBLE FRAUDE' ? 'C2410C' : eaVal === 'ATENCIÓN' ? 'B45309' : PH;
+      const eaBg = eaVal === 'POSIBLE FRAUDE' ? 'FFF7ED' : eaVal === 'ATENCIÓN' ? 'FFFBEB' : SOFT_GRAY;
+      datosRows.push(wTr([
+        wTc(wP(wRun('Estado Auditoría: ', 18, NAVY, true) + wRun(eaVal || '—', 18, eaCol, !!eaVal), { line: 210 }), c1L, { fill: eaBg, pad: [54, 110, 54, 110] }),
+        wTc(wP(wRun('Subcategoría: ', 17, NAVY, true) + wRun(subList.length ? subList.join(' | ') : '—', 16.5, subList.length ? TEXT : PH, !!subList.length), { line: 205 }), c1R, { fill: eaBg, pad: [54, 110, 54, 110] }),
+      ]));
+    }
+    datosRows.push(wTr([wTc(obsXml, W, { fill: SOFT_SKY, pad: [64, 110, 64, 110], span: 2 })]));
+    const datosTbl = wTable(datosRows, [c1L, c1R], wBorders(BORDER, 4, 8, NAVY));
 
     // Section 2: Si hay alguna etapa evaluada/observada → Tabla de evaluación de 4 columnas; si todo vacío → Guía visual compacta de 2 columnas
     const stInfo = computeStageScore(formObj.stages);
@@ -1524,6 +1916,43 @@
       if (!confirm('Aún no escribiste DNI ni Nombre del titular.\n¿Igual deseas guardar el archivo Word?')) return;
     }
 
+    // MODO MULTIVENTA: exportar 1 archivo Word por cada dirección
+    if (FORM.multiVenta && Array.isArray(FORM.ventasMulti) && FORM.ventasMulti.length > 0) {
+      const outputs = FORM.ventasMulti.map((vm, idx) => {
+        const cloned = {
+          ...FORM,
+          fechaRegistro: vm.fechaRegistro || '',
+          direccion: vm.direccion || '',
+          edicion: vm.edicion || FORM.edicion || 'Por definir',
+          estadoAuditoria: vm.estadoAuditoria || '',
+          subcategorias: Array.isArray(vm.subcategorias) ? vm.subcategorias : [],
+          observacion: (vm.observacion || '').trim() || FORM.observacion
+        };
+        return { blob: generateDocxBlob(cloned), fname: buildMultiFilename(FORM, vm, idx) };
+      });
+      if (!forceDirect && outputs.length > 1 && typeof window.showDirectoryPicker === 'function') {
+        try {
+          const dirH = await window.showDirectoryPicker({ mode: 'readwrite' });
+          for (const out of outputs) {
+            const fh = await dirH.getFileHandle(out.fname, { create: true });
+            const w = await fh.createWritable();
+            await w.write(out.blob);
+            await w.close();
+          }
+          toast(`Se guardaron ${outputs.length} fichas Word en la carpeta elegida.`, 'ok');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      for (const out of outputs) {
+        downloadDocxDirect(out.blob, out.fname);
+        await new Promise(r => setTimeout(r, 180));
+      }
+      toast(`Se descargaron ${outputs.length} fichas Word (una por dirección).`, 'ok');
+      return;
+    }
+
     const blob = generateDocxBlob(FORM);
     const fname = getOutputFilename();
 
@@ -1753,6 +2182,14 @@
                   const iso = displayToIso(m[1].trim());
                   if (iso) next.fecha = iso;
                   inObs = false;
+                } else if ((m = pt.match(/^Fecha de registro\s*:\s*(.+)$/i))) {
+                  const iso = parseSpanishDateToIso(m[1].trim()) || displayToIso(m[1].trim());
+                  if (iso) next.fechaRegistro = iso;
+                  inObs = false;
+                } else if ((m = pt.match(/^Direcci[oó]n(?:es)?\s*:\s*(.+)$/i))) {
+                  const v = m[1].trim();
+                  if (v && v !== '—' && v !== '-') next.direccion = v;
+                  inObs = false;
                 } else if ((m = pt.match(/^Auditor\s*:\s*(.+)$/i))) {
                   const v = m[1].trim();
                   if (v && !/Seleccionar|Sin asignar/i.test(v)) next.auditor = v;
@@ -1766,6 +2203,18 @@
                   if (v.includes('VENTA OK')) next.controlEdicion = 'VENTA OK';
                   else if (v.includes('SIN EDITAR')) next.controlEdicion = 'SIN EDITAR';
                   else if (v.includes('EDITADO')) next.controlEdicion = 'EDITADO';
+                  inObs = false;
+                } else if ((m = pt.match(/^Estado\s+(?:de\s+)?auditor[ií]a\s*[:\-]\s*(.+)$/i))) {
+                  const v = m[1].trim().toUpperCase();
+                  if (v.includes('POSIBLE FRAUDE') || v.includes('FRAUDE')) next.estadoAuditoria = 'POSIBLE FRAUDE';
+                  else if (v.includes('ATENCION') || v.includes('ATENCIÓN')) next.estadoAuditoria = 'ATENCIÓN';
+                  else next.estadoAuditoria = '';
+                  inObs = false;
+                } else if ((m = pt.match(/^Subcategor[ií]a(?:s)?\s*[:\-]\s*(.+)$/i))) {
+                  const v = m[1].trim();
+                  if (v && v !== '—' && v !== '-') {
+                    next.subcategorias = v.split(/[|,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+                  }
                   inObs = false;
                 } else if ((m = pt.match(/^Observaci[oó]n\s*:\s*(.*)$/i))) {
                   const v = m[1].trim();
@@ -1799,7 +2248,155 @@
     $('inpDni').addEventListener('input', (e) => { FORM.dni = e.target.value.toUpperCase(); updateOutName(); scheduleSave(); });
     $('inpTitular').addEventListener('input', (e) => { FORM.titular = e.target.value; updateOutName(); scheduleSave(); });
     $('inpFecha').addEventListener('change', (e) => { FORM.fecha = e.target.value; scheduleSave(); });
+    $('inpFechaReg').addEventListener('change', (e) => { FORM.fechaRegistro = e.target.value; scheduleSave(); });
+    $('inpDireccion').addEventListener('input', (e) => { FORM.direccion = e.target.value; scheduleSave(); });
     $('selAuditor').addEventListener('change', (e) => { FORM.auditor = e.target.value; scheduleSave(); });
+
+    // Toggle Subcategorías (modo individual)
+    $('subcatChips').addEventListener('click', (e) => {
+      const btn = e.target.closest('.subcat-chip');
+      if (!btn) return;
+      const sc = btn.dataset.sc;
+      const idx = (FORM.subcategorias || []).indexOf(sc);
+      if (idx >= 0) FORM.subcategorias.splice(idx, 1);
+      else FORM.subcategorias.push(sc);
+      btn.classList.toggle('active');
+      scheduleSave();
+    });
+
+    // Multiventa
+    $('chkMultiVenta').addEventListener('change', (e) => {
+      FORM.multiVenta = e.target.checked;
+      if (FORM.multiVenta && (!FORM.ventasMulti || !FORM.ventasMulti.length)) {
+        FORM.ventasMulti = [makeEmptyMultiVenta(FORM.fechaRegistro || '', FORM.direccion || '', FORM.edicion || 'Por definir')];
+      } else if (FORM.multiVenta && FORM.ventasMulti.length === 1 && !FORM.ventasMulti[0].direccion && FORM.direccion) {
+        FORM.ventasMulti[0].fechaRegistro = FORM.fechaRegistro || '';
+        FORM.ventasMulti[0].direccion = FORM.direccion || '';
+        FORM.ventasMulti[0].edicion = FORM.edicion || 'Por definir';
+        FORM.ventasMulti[0].estadoAuditoria = FORM.estadoAuditoria || '';
+        FORM.ventasMulti[0].subcategorias = (FORM.subcategorias || []).slice();
+      }
+      renderMultiVentaBox();
+      scheduleSave();
+    });
+    $('btnMvAddDir').addEventListener('click', () => {
+      FORM.ventasMulti.push(makeEmptyMultiVenta(FORM.fechaRegistro || '', '', FORM.edicion || 'Por definir'));
+      renderMultiVentaBox();
+      scheduleSave();
+    });
+    $('btnMvPasteMulti').addEventListener('click', () => {
+      pasteVentaTargetIdx = -2; // -2 = agregar a multiventa
+      $('pvTitle').textContent = 'Pegar detalle(s) de venta (se agregarán como direcciones)';
+      $('pvTextarea').value = '';
+      $('pasteVentaModal').classList.remove('hidden');
+      $('pvTextarea').focus();
+    });
+    $('multiVentaList').addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.mvidx, 10);
+      if (Number.isNaN(idx) || !FORM.ventasMulti[idx]) return;
+      if (e.target.classList.contains('mv-freg')) FORM.ventasMulti[idx].fechaRegistro = e.target.value;
+      else if (e.target.classList.contains('mv-dir')) FORM.ventasMulti[idx].direccion = e.target.value;
+      else if (e.target.classList.contains('mv-obs')) FORM.ventasMulti[idx].observacion = e.target.value;
+      scheduleSave();
+    });
+    $('multiVentaList').addEventListener('change', (e) => {
+      const idx = parseInt(e.target.dataset.mvidx, 10);
+      if (Number.isNaN(idx) || !FORM.ventasMulti[idx]) return;
+      if (e.target.classList.contains('mv-freg')) FORM.ventasMulti[idx].fechaRegistro = e.target.value;
+      else if (e.target.classList.contains('mv-ed')) FORM.ventasMulti[idx].edicion = e.target.value;
+      scheduleSave();
+    });
+    $('multiVentaList').addEventListener('click', (e) => {
+      const del = e.target.closest('.mv-del-btn');
+      if (del) {
+        const idx = parseInt(del.dataset.mvidx, 10);
+        if (FORM.ventasMulti.length > 1) { FORM.ventasMulti.splice(idx, 1); renderMultiVentaBox(); scheduleSave(); }
+        return;
+      }
+      const pBtn = e.target.closest('.mv-paste-btn');
+      if (pBtn) {
+        pasteVentaTargetIdx = parseInt(pBtn.dataset.mvidx, 10);
+        $('pvTitle').textContent = `Pegar detalle de venta para Dirección #${pasteVentaTargetIdx + 1}`;
+        $('pvTextarea').value = '';
+        $('pasteVentaModal').classList.remove('hidden');
+        $('pvTextarea').focus();
+        return;
+      }
+      const flBtn = e.target.closest('.mv-flag-btn');
+      if (flBtn) {
+        const idx = parseInt(flBtn.dataset.mvidx, 10);
+        const val = flBtn.dataset.val;
+        FORM.ventasMulti[idx].estadoAuditoria = (FORM.ventasMulti[idx].estadoAuditoria === val) ? '' : val;
+        flBtn.parentElement.querySelectorAll('.mv-flag-btn').forEach(b => b.classList.toggle('active', b.dataset.val === FORM.ventasMulti[idx].estadoAuditoria));
+        scheduleSave();
+        return;
+      }
+      const scBtn = e.target.closest('.mv-sc-btn');
+      if (scBtn) {
+        const idx = parseInt(scBtn.dataset.mvidx, 10);
+        const sc = scBtn.dataset.sc;
+        const arr = FORM.ventasMulti[idx].subcategorias || (FORM.ventasMulti[idx].subcategorias = []);
+        const pos = arr.indexOf(sc);
+        if (pos >= 0) arr.splice(pos, 1); else arr.push(sc);
+        scBtn.classList.toggle('active');
+        scheduleSave();
+      }
+    });
+
+    // Botón Pegar detalle de venta (cabecera)
+    $('btnPasteVenta').addEventListener('click', () => {
+      pasteVentaTargetIdx = -1;
+      $('pvTitle').textContent = 'Pegar detalle de venta';
+      $('pvTextarea').value = '';
+      $('pasteVentaModal').classList.remove('hidden');
+      $('pvTextarea').focus();
+    });
+    const closePv = () => $('pasteVentaModal').classList.add('hidden');
+    $('pvClose').addEventListener('click', closePv);
+    $('pvCancel').addEventListener('click', closePv);
+    $('pvApply').addEventListener('click', () => {
+      const items = parseVentaDetailText($('pvTextarea').value);
+      if (!items.length) {
+        toast('No se detectaron datos en el texto pegado.', 'err');
+        return;
+      }
+      if (items[0].dni) FORM.dni = items[0].dni;
+      if (items[0].titular) FORM.titular = items[0].titular;
+
+      if (pasteVentaTargetIdx >= 0 && FORM.ventasMulti[pasteVentaTargetIdx]) {
+        const vm = FORM.ventasMulti[pasteVentaTargetIdx];
+        if (items[0].fechaRegistro) vm.fechaRegistro = items[0].fechaRegistro;
+        if (items[0].direccion) vm.direccion = items[0].direccion;
+        for (let k = 1; k < items.length; k++) {
+          FORM.ventasMulti.push(makeEmptyMultiVenta(items[k].fechaRegistro, items[k].direccion, FORM.edicion || 'Por definir'));
+        }
+        toast(`Datos cargados en Dirección #${pasteVentaTargetIdx + 1}.`, 'ok');
+      } else if (pasteVentaTargetIdx === -2 || items.length > 1) {
+        FORM.multiVenta = true;
+        if (pasteVentaTargetIdx === -1) {
+          FORM.ventasMulti = items.map(it => makeEmptyMultiVenta(it.fechaRegistro, it.direccion, FORM.edicion || 'Por definir'));
+        } else {
+          items.forEach(it => {
+            if (FORM.ventasMulti.length === 1 && !FORM.ventasMulti[0].direccion && !FORM.ventasMulti[0].fechaRegistro) {
+              FORM.ventasMulti[0].fechaRegistro = it.fechaRegistro;
+              FORM.ventasMulti[0].direccion = it.direccion;
+            } else {
+              FORM.ventasMulti.push(makeEmptyMultiVenta(it.fechaRegistro, it.direccion, FORM.edicion || 'Por definir'));
+            }
+          });
+        }
+        FORM.fechaRegistro = items[0].fechaRegistro || FORM.fechaRegistro;
+        FORM.direccion = items[0].direccion || FORM.direccion;
+        toast(`Multiventa activada con ${FORM.ventasMulti.length} dirección(es).`, 'ok');
+      } else {
+        if (items[0].fechaRegistro) FORM.fechaRegistro = items[0].fechaRegistro;
+        if (items[0].direccion) FORM.direccion = items[0].direccion;
+        toast('Datos de venta completados automáticamente.', 'ok');
+      }
+      renderHeaderFields();
+      scheduleSave();
+      closePv();
+    });
     $('inpObs').addEventListener('input', (e) => { FORM.observacion = e.target.value; scheduleSave(); });
     $('inpObsExtra').addEventListener('input', (e) => { FORM.obsAdicionales = e.target.value; autoGrow(e.target); scheduleSave(); });
 
@@ -1819,6 +2416,14 @@
       if (!btn) return;
       FORM.controlEdicion = btn.dataset.val;
       document.querySelectorAll('#ctrlEditPills .ed-btn').forEach(b => b.classList.toggle('active', b === btn));
+      scheduleSave();
+    });
+    $('estadoAudPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.ed-btn');
+      if (!btn) return;
+      const val = btn.dataset.val;
+      FORM.estadoAuditoria = (FORM.estadoAuditoria === val) ? '' : val;
+      document.querySelectorAll('#estadoAudPills .ed-btn').forEach(b => b.classList.toggle('active', b.dataset.val === FORM.estadoAuditoria));
       scheduleSave();
     });
 
@@ -2081,6 +2686,31 @@
       toast(`Lista actualizada (${AUDITORES.length} auditores).`, 'ok');
     });
 
+    // Modal Subcategorías
+    $('btnSubcats').addEventListener('click', () => {
+      $('scTextarea').value = SUBCATEGORIAS.join('\n');
+      $('subcatModal').classList.remove('hidden');
+    });
+    $('scClose').addEventListener('click', () => $('subcatModal').classList.add('hidden'));
+    $('scLoadBtn').addEventListener('click', () => $('inputSubcatTxt').click());
+    $('scReloadRemoteBtn').addEventListener('click', () => syncSubcategoriasFromFile(true));
+    $('inputSubcatTxt').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const lines = parseSubcategoriasTxt(await f.text());
+      $('scTextarea').value = lines.join('\n');
+      e.target.value = '';
+    });
+    $('scSave').addEventListener('click', () => {
+      const lines = parseSubcategoriasTxt($('scTextarea').value);
+      if (lines.length) SUBCATEGORIAS = lines;
+      try { localStorage.setItem(SUBCAT_KEY, JSON.stringify(SUBCATEGORIAS)); } catch {}
+      renderSubcatChips();
+      if (FORM.multiVenta) renderMultiVentaBox();
+      $('subcatModal').classList.add('hidden');
+      toast(`Subcategorías actualizadas (${SUBCATEGORIAS.length}).`, 'ok');
+    });
+
     // Modal pegar varios tramos
     const closePaste = () => $('pasteModal').classList.add('hidden');
     $('pClose').addEventListener('click', closePaste);
@@ -2121,6 +2751,8 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         $('auditoresModal').classList.add('hidden');
+        $('subcatModal').classList.add('hidden');
+        $('pasteVentaModal').classList.add('hidden');
         $('pasteModal').classList.add('hidden');
       }
     });
@@ -2133,6 +2765,7 @@
   bindEvents();
   renderAll();
   syncAuditoresFromFile(false);
+  syncSubcategoriasFromFile(false);
 
 })();
 </script>

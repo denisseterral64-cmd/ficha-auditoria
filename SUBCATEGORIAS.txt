@@ -1,0 +1,10 @@
+# Subcategorías de Estado Auditoría (una por línea)
+# Edita este archivo desde GitHub y se actualizará automáticamente para todos los auditores.
+DESCUENTO
+POST BENEFICIOS
+INFORMACION ERRONEA
+PERMANENCIA
+EQUIPO
+CAMBIO DE DIRECCION
+TRASLADO
+NO ES TITULAR
